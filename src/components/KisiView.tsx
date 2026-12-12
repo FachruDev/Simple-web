@@ -212,12 +212,8 @@ export default function KisiView({ questions }: { questions: Question[] }) {
                   <span className="w-8 shrink-0 text-right font-mono text-zinc-400">{s.number}</span>
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`mr-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
-                        s.kind === "Jawaban"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : s.kind === "Soal"
-                            ? "bg-zinc-200 text-zinc-700"
-                            : "bg-zinc-100 text-zinc-500"
+                      className={`mr-2 inline-block text-[10px] font-semibold uppercase tracking-wide ${
+                        s.kind === "Jawaban" ? "text-emerald-600" : "text-zinc-400"
                       }`}
                     >
                       {s.kind}
@@ -272,23 +268,17 @@ export default function KisiView({ questions }: { questions: Question[] }) {
                       return (
                         <li
                           key={o.label}
-                          className={`flex gap-2 rounded-lg border px-3 py-2 text-[15px] leading-relaxed ${
-                            correct
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                              : "border-zinc-100 bg-zinc-50/60"
-                          }`}
+                          className="flex gap-2 rounded-lg border border-zinc-100 bg-zinc-50/60 px-3 py-2 text-[15px] leading-relaxed"
                         >
-                          <span className={`shrink-0 font-semibold ${correct ? "text-emerald-700" : "text-zinc-500"}`}>
+                          <span
+                            className={`w-5 shrink-0 font-semibold ${correct ? "text-emerald-600" : "text-zinc-400"}`}
+                            title={correct ? "Jawaban" : undefined}
+                          >
                             {o.label}.
                           </span>
                           <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
                             <Highlight text={o.text} toks={toks} />
                           </span>
-                          {correct && (
-                            <span className="shrink-0 self-start rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                              Jawaban
-                            </span>
-                          )}
                         </li>
                       );
                     })}
@@ -300,8 +290,8 @@ export default function KisiView({ questions }: { questions: Question[] }) {
                 )}
 
                 {showAnswer && q.answerText && (
-                  <div className="mt-3 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-[15px] leading-relaxed text-emerald-900">
-                    <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">Jawaban</span>
+                  <div className="mt-3 rounded-lg border border-zinc-100 bg-zinc-50/60 px-3 py-2 text-[15px] leading-relaxed">
+                    <span className="mr-2 font-semibold text-emerald-600">Jawaban:</span>
                     <span className="whitespace-pre-wrap break-words">
                       <Highlight text={q.answerText} toks={toks} />
                     </span>
