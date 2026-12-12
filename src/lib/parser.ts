@@ -27,7 +27,7 @@ function clean(s: string) {
 }
 
 /** Pecah teks yang berisi beberapa opsi dalam satu baris: "a. X b. Y c. Z" */
-function splitInlineOptions(text: string, startLabel: string): Option[] {
+function splitInlineOptions(text: string, startLabel: string, paren = false): Option[] {
   const out: Option[] = [];
   let label = startLabel.toUpperCase();
   let rest = text;
@@ -38,7 +38,8 @@ function splitInlineOptions(text: string, startLabel: string): Option[] {
       out.push({ label, text: rest });
       break;
     }
-    const re = new RegExp(`\\s\\(?[${next}${next.toLowerCase()}]\\s*[.)]\\s+`);
+    // penanda berikutnya harus bergaya sama: "b." / "b)" atau "(b)"
+    const re = new RegExp(`\\s${paren ? "\\(" : ""}[${next}${next.toLowerCase()}]\\s*[.)]\\s+`);
     const m = re.exec(rest);
     if (!m) {
       out.push({ label, text: rest });
@@ -87,6 +88,9 @@ export function parseKisi(input: string): ParsedQuestion[] {
   let cur: ParsedQuestion | null = null;
   // bagian yang sedang ditulis: soal, opsi terakhir, atau jawaban essay
   let mode: "q" | "opt" | "ans" = "q";
+  // baris opsi mentah & gaya penomorannya, untuk dikembalikan ke soal bila ternyata sub-poin
+  let rawOptions: string[] = [];
+  let optParen = false;
   let keyMode = false;
   const keys = new Map<number, string>();
 
@@ -137,10 +141,14 @@ export function parseKisi(input: string): ParsedQuestion[] {
     if (qm) {
       const n = Number(qm[1]);
       const expected = cur ? cur.number + 1 : null;
-      const ok = !cur || n === 1 || (expected !== null && n >= expected && n <= expected + 3);
+      // nomor 1 hanya dianggap awal bagian baru jika soal sebelumnya sudah lengkap
+      // (punya opsi/jawaban); kalau belum, itu sub-poin di dalam soal.
+      const restart = n === 1 && !!cur && (cur.options.length > 0 || !!cur.answer || !!cur.answerText);
+      const ok = !cur || restart || (expected !== null && n >= expected && n <= expected + 3);
       if (ok) {
         push();
         cur = { number: n, question: qm[2], options: [], answer: null, answerText: null };
+        rawOptions = [];
         mode = "q";
         continue;
       }
@@ -160,9 +168,18 @@ export function parseKisi(input: string): ParsedQuestion[] {
     const om = OPT_RE.exec(line);
     if (om && mode !== "ans") {
       const label = om[1].toUpperCase();
+      const paren = line.trimStart().startsWith("(");
+      // "A." setelah daftar "(A) (B) (C)": daftar tadi ternyata bagian dari soal
+      if (label === "A" && cur.options.length > 0 && paren !== optParen && !cur.answer) {
+        cur.question += " " + rawOptions.join(" ");
+        cur.options = [];
+        rawOptions = [];
+      }
       const expectedLabel = LABELS[cur.options.length];
       if (label === expectedLabel) {
-        cur.options.push(...splitInlineOptions(om[2], label));
+        if (cur.options.length === 0) optParen = paren;
+        cur.options.push(...splitInlineOptions(om[2], label, paren));
+        rawOptions.push(line);
         mode = "opt";
         continue;
       }
@@ -173,6 +190,7 @@ export function parseKisi(input: string): ParsedQuestion[] {
     else if (mode === "opt") {
       const last = cur.options[cur.options.length - 1];
       last.text += " " + line;
+      rawOptions[rawOptions.length - 1] += " " + line;
     } else {
       cur.answerText = (cur.answerText ?? "") + " " + line;
     }
